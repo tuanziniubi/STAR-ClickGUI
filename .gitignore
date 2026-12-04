@@ -1,0 +1,11 @@
+.gradle/
+build/
+run/
+.idea/
+.tooling/
+*.iml
+
+# Local generated files
+__pycache__/
+/*.ndjson
+/*.zip
