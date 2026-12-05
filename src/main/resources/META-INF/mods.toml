@@ -4,10 +4,10 @@ license="MIT"
 
 [[mods]]
 modId="prismclickgui"
-version="1.4.0"
-displayName="Star ClickGUI"
+version="1.5.0-local.1"
+displayName="STAR"
 displayTest="IGNORE_ALL_VERSION"
-description='''Bilingual client-side ClickGUI and customizable HUD.'''
+description='''STAR — bilingual client-side ClickGUI and fully customizable HUD. Solo-practice only; not for use on public servers.'''
 
 [[dependencies.prismclickgui]]
 modId="forge"

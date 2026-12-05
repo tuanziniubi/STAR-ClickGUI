@@ -26,7 +26,7 @@ final class HudRenderer {
     private static final Progress HEALTH=new Progress(), BUILD=new Progress();
     private static final Object PREVIEW_PLAYER=new Object(), PREVIEW_BRIDGE=new Object();
     private static final Progress SAMPLE_HEALTH=new Progress(), SAMPLE_BUILD=new Progress();
-    private static final String BRAND="Star  /  "+PrismMod.VERSION;
+    private static final String BRAND="STAR  /  "+PrismMod.VERSION;
     private HudRenderer() {}
 
     private static final class Progress {
@@ -70,10 +70,15 @@ final class HudRenderer {
             float gap = 5 * unit;
             float watermarkRight = 0, statsRight = 0, nextY = gap;
             if (c.style(WATERMARK).enabled) {
-                float s = effective(c, WATERMARK, unit, w, h);
-                float ft = font(c,WATERMARK);
-                watermarkRight = gap + s * pill(g,f,BRAND,gap,nextY,(w-2*gap)/s,ft,c.style(WATERMARK),s,1,show,shadow);
-                nextY += s * (11 + 10 * ft) + gap;
+                if (c.watermarkMode == PrismConfig.WatermarkMode.CENTER) {
+                    // Full-screen mode owns the centre of the screen; the corner slot stays free for other widgets.
+                    centerMark(g,f,c,w,h,show,shadow);
+                } else {
+                    float s = effective(c, WATERMARK, unit, w, h);
+                    float ft = font(c,WATERMARK);
+                    watermarkRight = gap + s * pill(g,f,BRAND,gap,nextY,(w-2*gap)/s,ft,c.style(WATERMARK),s,1,show,shadow);
+                    nextY += s * (11 + 10 * ft) + gap;
+                }
             }
             if (c.style(STATS).enabled) {
                 float s = effective(c, STATS, unit, w, h), ft = font(c,STATS);
@@ -119,6 +124,19 @@ final class HudRenderer {
             } else BUILD.clear();
         });
     }
+    private static void centerMark(GuiGraphics g,Font f,PrismConfig c,int w,int h,boolean glass,float shadow) {
+        var st=c.style(WATERMARK);
+        float ft=font(c,WATERMARK);
+        String word="STAR";
+        // Size follows the HUD scale but is capped so the mark never leaves the screen.
+        float size=Math.min(ft*4.2f*Math.max(.6f,c.hudScale/160f), Math.min(w,h)*.30f);
+        float width=Paint.width(f,word,size);
+        float x=(w-width)*.5f, y=(h-size*.62f)*.5f;
+        int alpha=Math.round(st.opacity*.42f);
+        int color=Paint.fade(Paint.tint(st.rgb,alpha),1f);
+        if (shadow>0) Paint.text(g,f,word,x+size*.035f,y+size*.05f,size,Paint.fade(Paint.tint(0x10131F,Math.round(alpha*shadow)),1f));
+        Paint.text(g,f,word,x,y,size,color);
+    }
     private static boolean blur(PrismConfig c,PrismConfig.Widget w) { return c.style(w).enabled && c.style(w).blur>0; }
     private static float fraction(float value,float max) {
         return max>0 && Float.isFinite(max) && Float.isFinite(value) ? Math.max(0,Math.min(1,value/max)) : 0;
@@ -137,6 +155,12 @@ final class HudRenderer {
     private static List<String> rows(PrismConfig c, Font f, float ft, boolean preview) {
         List<String> labels=new ArrayList<>();
         for (var w:PrismConfig.Widget.values()) if (c.style(w).enabled || preview) labels.add(c.label(w));
+        // Features are not Widget entries. Without this the article list never showed the solo scaffold.
+        Minecraft mc=Minecraft.getInstance();
+        String scaffold=c.tr("自动搭路（单人练习）","Scaffold (solo practice)");
+        if (PracticeScaffold.enabled(mc)) labels.add(scaffold+" · "+(c.scaffoldMode==PracticeScaffold.Mode.TELLY?"Telly":"Bridging"));
+        else if (preview) labels.add(scaffold+" · Off");
+        if (c.bridgePopup) labels.add(c.tr("手动放块 BPS","Manual BPS popup"));
         labels.sort(Comparator.comparingInt((String v)->v.codePointCount(0,v.length())).reversed()
                 .thenComparing(Comparator.comparingDouble((String v)->Paint.width(f,v,ft)).reversed()));
         return labels;

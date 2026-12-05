@@ -1,6 +1,8 @@
 .gradle/
 build/
 run/
+/run-pose-server/
+/run-pose-gametest/
 .idea/
 .tooling/
 *.iml

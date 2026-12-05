@@ -18,7 +18,7 @@ final class ClickScreen extends Screen {
     private enum Group { ALL, MOVE, ATTACK, VISUAL, HUD }
     private enum Row {
         MODULES(Group.HUD), STATS(Group.HUD), PLAYER(Group.VISUAL), WATERMARK(Group.HUD), ACTIVITY(Group.HUD),
-        BRIDGE(Group.MOVE), OUTLINE(Group.VISUAL), NOTICES(Group.VISUAL);
+        BRIDGE(Group.MOVE), SCAFFOLD(Group.MOVE), OUTLINE(Group.VISUAL), NOTICES(Group.VISUAL);
         final Group group;
         Row(Group group) { this.group=group; }
         PrismConfig.Widget widget() { return switch (this) {
@@ -57,7 +57,7 @@ final class ClickScreen extends Screen {
     private double mx,my;
 
     private ClickScreen(PrismConfig config,Screen parent) {
-        super(Component.literal("Star ClickGUI"));
+        super(Component.literal("STAR ClickGUI"));
         cfg=config; this.parent=parent; motion=cfg.motion;
         for (Row row:Row.values()) switches.put(row,enabled(row)?1f:0f);
     }
@@ -119,11 +119,8 @@ final class ClickScreen extends Screen {
         int n=0;
         for (Row row:Row.values()) {
             if (group!=Group.ALL && row.group!=group) continue;
-            float y=ROW_Y+n++*ROW_STEP;
-            Area a=new Area(LX+7,y,LW-14,ROW_H);
-            // Compact rows fit all eight modules without requiring a scroll container.
-            y-= (n-1)*2;
-            a=new Area(a.x,y,a.w,33);
+            float y=ROW_Y+n++*(group==Group.ALL?34:ROW_STEP-2);
+            Area a=new Area(LX+7,y,LW-14,group==Group.ALL?31:ROW_H-2);
             float value=switches.get(row), target=enabled(row)?1:0;
             value+=(target-value)*dt;
             if (Math.abs(value-target)<.002f) value=target;
@@ -147,6 +144,7 @@ final class ClickScreen extends Screen {
         if (w!=null) return cfg.label(w);
         return switch (row) {
             case BRIDGE -> tr("手动放块 BPS 提示","Manual BPS popup");
+            case SCAFFOLD -> tr("自动搭路（单人练习）","Scaffold (solo practice)");
             case OUTLINE -> tr("可见箱子 / 床 / 玻璃轮廓","Visible chest / bed / glass");
             case NOTICES -> tr("开关通知","Toggle notices");
             default -> throw new IllegalArgumentException(row.name());
@@ -155,10 +153,16 @@ final class ClickScreen extends Screen {
     private boolean enabled(Row row) {
         var w=row.widget();
         if (w!=null) return cfg.style(w).enabled;
-        return switch (row) { case BRIDGE -> cfg.bridgePopup; case OUTLINE -> cfg.visibleHighlight; case NOTICES -> cfg.notifications; default -> false; };
+        return switch (row) { case BRIDGE -> cfg.bridgePopup; case SCAFFOLD -> PracticeScaffold.enabled(Minecraft.getInstance()); case OUTLINE -> cfg.visibleHighlight; case NOTICES -> cfg.notifications; default -> false; };
     }
     private void flip(Row row) {
         boolean on=!enabled(row);
+        if (row==Row.SCAFFOLD) {
+            if (on && !PracticeScaffold.start(minecraft)) { detail=row; return; }
+            if (!on) PracticeScaffold.stop();
+            ToggleNotice.add(label(row),on,cfg);
+            return;
+        }
         var w=row.widget();
         if (w!=null) cfg.style(w).enabled=on;
         else switch (row) {
@@ -193,11 +197,15 @@ final class ClickScreen extends Screen {
         button(g,RX+13,334,175,26,listening?tr("按下新键…","Press a key…"):PrismClient.OPEN.getTranslatedKeyMessage().getString(),listening,()->listening=!listening);
         button(g,RX+196,334,168,26,tr("恢复右 Shift","Reset Right Shift"),false,()->bind(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_RIGHT_SHIFT)));
         slider(g,RX+13,381,163,tr("HUD 阴影 (%)","HUD shadow (%)"),0,100,cfg.hudShadow,n->cfg.hudShadow=n);
+        // One slider drives the backdrop alpha of every HUD widget at once; each widget can still be fine-tuned in its own page.
+        slider(g,RX+200,381,163,tr("全部 HUD 底色不透明度","All HUD backdrop opacity"),0,255,cfg.style(PrismConfig.Widget.MODULES).background,
+                n->{ for (var style:cfg.styles.values()) style.background=n; });
     }
 
     private void details(GuiGraphics g,Row row,boolean glass) {
         text(g,fit(label(row),RW-95,1.19f),RX+12,60,1.19f,cfg.theme.text);
         button(g,RX+305,55,61,22,tr("返回","Back"),false,()->detail=null);
+        if (row==Row.SCAFFOLD) { scaffoldDetails(g); return; }
         var w=row.widget();
         if (w==null) {
             String a=switch(row) {
@@ -223,7 +231,7 @@ final class ClickScreen extends Screen {
         slider(g,RX+199,140,164,tr("底色不透明度","Background opacity"),0,255,s.background,n->s.background=n);
         slider(g,RX+13,174,164,tr("背景模糊 (%)","Background blur (%)"),0,100,s.blur,n->s.blur=n);
         button(g,RX+199,155,166,24,tr("恢复此项默认样式","Reset widget style"),false,()->{
-            s.rgb=w.color; s.backgroundRgb=null; s.opacity=220; s.background=w.background; s.font=100; s.scale=100; s.blur=0; cfg.changed();
+            s.rgb=w.color; s.backgroundRgb=null; s.opacity=220; s.background=w.background; s.font=100; s.scale=100; s.blur=PrismConfig.DEFAULT_BLUR; cfg.changed();
         });
         palette(g,195,tr("文字颜色","Text color"),TEXT_COLORS,s.rgb,n->{s.rgb=n;cfg.changed();});
         int background=s.backgroundColor(w==PrismConfig.Widget.PLAYER?0x1A2033:0x131828);
@@ -233,6 +241,10 @@ final class ClickScreen extends Screen {
             button(g,RX+13,273,168,24,tr("动态彩虹","Dynamic rainbow"),cfg.rainbow,()->{cfg.rainbow=!cfg.rainbow;cfg.changed();});
             slider(g,RX+199,294,164,tr("彩虹速度","Rainbow speed"),1,10,cfg.rainbowSpeed,n->cfg.rainbowSpeed=n);
             previewY=307;
+        } else if (row==Row.WATERMARK) {
+            for (var mode:PrismConfig.WatermarkMode.values())
+                button(g,RX+13+mode.ordinal()*172,273,166,24,tr(mode.zh,mode.en),cfg.watermarkMode==mode,()->{cfg.watermarkMode=mode;cfg.changed();});
+            previewY=307;
         } else if (row==Row.PLAYER) {
             slider(g,RX+13,292,164,tr("触发距离（格）","Range (blocks)"),2,24,cfg.range,n->cfg.range=n);
             slider(g,RX+199,292,164,tr("名片圆角","Card corner radius"),0,14,cfg.radius,n->cfg.radius=n);
@@ -241,6 +253,24 @@ final class ClickScreen extends Screen {
             previewY=332;
         }
         if (row!=Row.PLAYER || cfg.preview) preview(g,w,previewY,glass);
+    }
+
+    private void scaffoldDetails(GuiGraphics g) {
+        boolean available=PracticeScaffold.available(minecraft);
+        text(g,available?tr("仅限未开放局域网的单人世界。","Solo worlds only; LAN must be closed.")
+                :tr("请先进入未开放局域网的单人世界。","Enter a solo world with LAN closed."),RX+13,95,.95f,cfg.theme.muted);
+        for (var mode : PracticeScaffold.Mode.values()) {
+            String name=mode==PracticeScaffold.Mode.BRIDGING?"Bridging":"Telly";
+            button(g,RX+13+mode.ordinal()*172,118,166,25,name,cfg.scaffoldMode==mode,()->{cfg.scaffoldMode=mode;cfg.changed();});
+        }
+        slider(g,RX+13,181,336,tr("BPS（每秒尝试上限）","BPS (attempt rate)"),PracticeScaffold.MIN_BPS,PracticeScaffold.MAX_BPS,cfg.scaffoldBps,n->cfg.scaffoldBps=n);
+        text(g,tr("Bridging：移动过边缘时放块。","Bridging: places blocks as you move across an edge."),RX+13,204,.93f,cfg.theme.muted);
+        text(g,tr("Telly：从桥面起跳，在下降阶段补块。","Telly: jump from bridge height; places on descent."),RX+13,224,.93f,cfg.theme.muted);
+        text(g,tr("主手持方块；仅第三人称模型转向。","Hold blocks in your main hand. Only the third-person model turns."),RX+13,244,.93f,cfg.theme.muted);
+        if (available) {
+            boolean active=PracticeScaffold.enabled(minecraft);
+            button(g,RX+13,267,166,25,active?tr("关闭","Disable"):tr("启用","Enable"),active,()->flip(Row.SCAFFOLD));
+        }
     }
 
     private void palette(GuiGraphics g,float y,String title,int[] colors,int selected,IntConsumer set) {

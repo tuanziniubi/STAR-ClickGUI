@@ -59,7 +59,7 @@ final class Activity {
                     peak=Math.max(oldRemaining,remaining);
                     runId++;
                 }
-                placements.addLast(now); lastPlace=now; return true;
+                placements.addLast(now); lastPlace=now; ScaffoldProbe.confirm(entry.getKey()); return true;
             }
             return false;
         });
@@ -79,7 +79,9 @@ final class Activity {
     }
     static String label(PrismConfig cfg) {
         long now=System.nanoTime();
-        return String.format(Locale.ROOT,"%d CPS   %d BPS   %s %.2f %s",trim(clicks,now),trim(placements,now),cfg.tr("移速","Speed"),speed,cfg.tr("格/秒","blocks/s"));
+        String base=String.format(Locale.ROOT,"%d CPS   %d BPS   %s %.2f %s",trim(clicks,now),trim(placements,now),cfg.tr("移速","Speed"),speed,cfg.tr("格/秒","blocks/s"));
+        var probe=ScaffoldProbe.active()?String.format(Locale.ROOT,"   | PROBE %.2f BPS %d/%d",ScaffoldProbe.liveMean(),ScaffoldProbe.liveConfirms(),ScaffoldProbe.liveAttempts()):ScaffoldProbe.last()==null?"":String.format(Locale.ROOT,"   | PROBE %.2f BPS %d/%d p95 %.0fms",ScaffoldProbe.last().activeMeanBps(),ScaffoldProbe.last().confirms(),ScaffoldProbe.last().attempts(),ScaffoldProbe.last().p95GapMs());
+        return base+probe;
     }
     private static int blockItems(Player player) {
         int count=0;

@@ -1,6 +1,6 @@
-# 开发续接 · Star ClickGUI 1.4.0
+# 开发续接 · Star ClickGUI 1.5.0-local.1
 
-本项目是 Minecraft Java 版的客户端模组，基线为 Minecraft 1.20.1、NeoForge 47.1.106、JDK 17、Gradle 8.8、ForgeGradle 6.0.29。模组 ID 沿用 `prismclickgui`；本快照不修改功能实现。
+本项目是 Minecraft Java 版的客户端模组，基线为 Minecraft 1.20.1、NeoForge 47.1.106、JDK 17、Gradle 8.8、ForgeGradle 6.0.29。模组 ID 沿用 `prismclickgui`；Git 标签 `v1.4.0` 是既有基线；1.4.1 续接单人搭路练习；1.4.2 将转头移到本地模型渲染。
 
 ## 构建、运行和打包
 
@@ -15,7 +15,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build-local.ps1 runClient
 powershell -NoProfile -ExecutionPolicy Bypass -File .\package-source.ps1
 ```
 
-发行 JAR 位于 `build/libs/star-clickgui-1.4.0.jar`。构建脚本会校验下载的 Gradle 压缩包的 SHA-256；依赖及开发客户端资源由 Gradle 获取。游戏内默认按右 Shift 打开菜单。旧实例的 `config/prismclickgui.json` 可沿用。
+发行 JAR 位于 `build/libs/star-clickgui-1.5.0-local.1.jar`。构建脚本会校验下载的 Gradle 压缩包的 SHA-256；依赖及开发客户端资源由 Gradle 获取。游戏内默认按右 Shift 打开菜单。旧实例的 `config/prismclickgui.json` 可沿用。
 
 ## 代码入口
 
@@ -24,6 +24,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\package-source.ps1
 | 模组注册、版本、按键和事件 | [PrismMod.java](src/main/java/dev/prismclickgui/PrismMod.java)、[PrismClient.java](src/main/java/dev/prismclickgui/PrismClient.java) |
 | 菜单、设置读写 | [ClickScreen.java](src/main/java/dev/prismclickgui/ClickScreen.java)、[PrismConfig.java](src/main/java/dev/prismclickgui/PrismConfig.java) |
 | HUD、手动放块统计 | [HudRenderer.java](src/main/java/dev/prismclickgui/HudRenderer.java)、[Activity.java](src/main/java/dev/prismclickgui/Activity.java) |
+| 单人搭路练习 | [PracticeScaffold.java](src/main/java/dev/prismclickgui/PracticeScaffold.java)；启用绑定当前世界与玩家，配置仅保存模式和速率 |
 | 字体、背景模糊 | [PrismFont.java](src/main/java/dev/prismclickgui/PrismFont.java)、[Glass.java](src/main/java/dev/prismclickgui/Glass.java) |
 
 模组源码采用 [MIT](LICENSE)；随包 Noto Sans SC 字体采用 [SIL OFL 1.1](src/main/resources/META-INF/noto-sans-sc-ofl.txt)。

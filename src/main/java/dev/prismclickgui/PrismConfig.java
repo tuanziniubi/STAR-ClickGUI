@@ -47,6 +47,13 @@ final class PrismConfig {
         Motion(String zh, String en) { this.zh = zh; this.en = en; }
     }
 
+    /** Watermark layout: compact top-left pill, or the full-screen centred STAR mark. */
+    enum WatermarkMode {
+        CORNER("左上角", "Top left"), CENTER("全屏", "Full screen");
+        final String zh, en;
+        WatermarkMode(String zh, String en) { this.zh = zh; this.en = en; }
+    }
+
     static final class Style {
         boolean enabled = true;
         int rgb = 0xFFFFFF;
@@ -54,7 +61,7 @@ final class PrismConfig {
         int background = 222;
         Integer backgroundRgb;
         int backgroundColor(int fallback) { return backgroundRgb==null ? fallback : backgroundRgb; }
-        int blur = 0;
+        int blur = DEFAULT_BLUR;
         int font = 100;
         int scale = 100;
         Style() {}
@@ -64,11 +71,16 @@ final class PrismConfig {
 
     boolean chinese = true;
     static final int MIN_HUD_SCALE = 100, DEFAULT_HUD_SCALE = 160, MAX_HUD_SCALE = 225;
+    /** Default backdrop blur: the glass shader samples a gaussian kernel, so a non-zero default is a real gaussian blur. */
+    static final int DEFAULT_BLUR = 45;
     int hudScale = DEFAULT_HUD_SCALE;
     int hudFont = 110;
     int guiRadius = 12;
     int guiBlur = 0;
+    WatermarkMode watermarkMode = WatermarkMode.CORNER;
     boolean bridgePopup = true;
+    PracticeScaffold.Mode scaffoldMode = PracticeScaffold.Mode.BRIDGING;
+    int scaffoldBps = 8;
     boolean visibleHighlight = false;
     Theme theme = Theme.DARK;
     Weight fontWeight = Weight.REGULAR;
@@ -102,11 +114,14 @@ final class PrismConfig {
         hudFont = clamp(hudFont, 70, 180);
         guiRadius = clamp(guiRadius, 0, 28);
         guiBlur = clamp(guiBlur, 0, 100);
+        if (scaffoldMode==null) scaffoldMode=PracticeScaffold.Mode.BRIDGING;
+        scaffoldBps=clamp(scaffoldBps,PracticeScaffold.MIN_BPS,PracticeScaffold.MAX_BPS);
         if (theme==null) theme=Theme.DARK;
         if (fontWeight==null) fontWeight=Weight.REGULAR;
         hudShadow=clamp(hudShadow,0,100);
         rainbowSpeed=clamp(rainbowSpeed,1,10);
         if (motion == null) motion = Motion.FADE;
+        if (watermarkMode == null) watermarkMode = WatermarkMode.CORNER;
         range = clamp(range, 2, 24);
         radius = clamp(radius, 0, 14);
         if (styles == null) styles = new EnumMap<>(Widget.class);
